@@ -71,7 +71,7 @@ import {
   sortTournamentEndResultsByPlace,
   sortTournamentsByDate,
   toRomanNumeral
-} from "./chunk-FYUJIVKC.mjs";
+} from "./chunk-NXSQRIIW.mjs";
 import {
   API_VERSION,
   API_VERSION_DEV,

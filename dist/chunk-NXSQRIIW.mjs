@@ -760,8 +760,8 @@ function getPlayerDateCacheKey(playerId, timestamp) {
   return `${playerId}-${monthStart}`;
 }
 function parseLocalDate(dateStr) {
-  const [year, month, day2] = dateStr.split("-").map(Number);
-  return new Date(year, month - 1, day2);
+  const [year, month, day3] = dateStr.split("-").map(Number);
+  return new Date(year, month - 1, day3);
 }
 
 // src/utils/tournamentStatus.ts
@@ -787,13 +787,23 @@ function deriveStatus(input, now) {
   if (input.state === TournamentState.FINISHED) return "finished";
   return "unknown";
 }
+var day = (d) => d?.slice(0, 10);
+function groupEnd(group, tournament) {
+  const start = day(group.start);
+  const end = day(group.end);
+  if (!start || !end || end >= start) return group.end ?? tournament?.end;
+  const lastRound = (group.tournamentRounds ?? []).map((r) => day(r.roundDate)).filter((d) => !!d).sort().pop();
+  if (lastRound) return lastRound;
+  const tournamentEnd = day(tournament?.end);
+  return tournamentEnd && tournamentEnd >= start ? tournamentEnd : null;
+}
 function normalize(source) {
   const isBag = source != null && ("tournament" in source || "group" in source || "roundResults" in source);
   const bag = isBag ? source : { tournament: source };
   const { tournament, group, roundResults } = bag;
   return {
     start: group?.start ?? tournament?.start,
-    end: group?.end ?? tournament?.end,
+    end: group ? groupEnd(group, tournament) : tournament?.end,
     state: tournament?.state,
     hasRoundResults: (roundResults?.length ?? 0) > 0
   };
@@ -813,7 +823,7 @@ function isFinished(source, now) {
 
 // src/utils/tournamentPlayDays.ts
 var LONG_TOURNAMENT_DAYS = 7;
-var day = (d) => d?.slice(0, 10);
+var day2 = (d) => d?.slice(0, 10);
 function addDays(date, n) {
   const [y, m, d] = date.split("-").map(Number);
   return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
@@ -829,8 +839,8 @@ function allGroups2(classes) {
   return (classes ?? []).flatMap((c) => [...c.groups ?? [], ...allGroups2(c.subClasses)]);
 }
 function groupRange(g, tournament) {
-  const start = day(g.start);
-  const end = day(g.end);
+  const start = day2(g.start);
+  const end = day2(g.end);
   if (!start || !end || start > end) return tournament;
   const clipped = {
     start: start > tournament.start ? start : tournament.start,
@@ -839,8 +849,8 @@ function groupRange(g, tournament) {
   return clipped.start <= clipped.end ? clipped : tournament;
 }
 function getTournamentPlayDays(tournament) {
-  const start = day(tournament.start);
-  const end = day(tournament.end);
+  const start = day2(tournament.start);
+  const end = day2(tournament.end);
   if (!start || !end || start > end) return [];
   const range = { start, end };
   const groups = allGroups2(tournament.rootClasses);
@@ -864,12 +874,12 @@ function getTournamentPlayDays(tournament) {
   for (const group of groups) {
     const own = ranges.get(group);
     const rounds = (group.tournamentRounds ?? []).filter((r) => {
-      const d = day(r.roundDate);
+      const d = day2(r.roundDate);
       return !!d && inside(d, own);
     });
     if (rounds.length > 0) {
       const byDay = /* @__PURE__ */ new Map();
-      for (const r of rounds) byDay.set(day(r.roundDate), [...byDay.get(day(r.roundDate)) ?? [], r]);
+      for (const r of rounds) byDay.set(day2(r.roundDate), [...byDay.get(day2(r.roundDate)) ?? [], r]);
       for (const [date, dayRounds] of byDay) add(date, { group, rounds: dayRounds });
     } else if (length(own) <= LONG_TOURNAMENT_DAYS) {
       for (const date of daysIn(own)) add(date, { group, rounds: [] });

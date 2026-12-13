@@ -42,7 +42,8 @@ var ssf_corpus_default = {
       "legacy-data",
       "jgp",
       "org-data",
-      "anomaly"
+      "anomaly",
+      "end-before-start"
     ],
     lastReviewed: "2026-09-23"
   },
@@ -397,6 +398,20 @@ var ssf_corpus_default = {
       illustrates: "type=5 (SCHOOL_SM) as an INDIVIDUAL event (playerListType=-1) \u2014 the counterpart to the type-2 team Skol-SM.",
       note: "isTeamTournament false. Confirms type 5 is individual here, so tournament type alone does not imply team vs individual \u2014 pair with skollags-sm-2026-team-type-2.",
       observed: "2026-08-13"
+    },
+    {
+      id: "svensk-amator-2026-group-end-before-start",
+      tournamentId: 7552,
+      groupId: 19828,
+      name: "Svensk Amat\xF6r Schackt\xE4vling 2026",
+      tags: [
+        "end-before-start",
+        "anomaly"
+      ],
+      illustrates: "A group whose end date is before its start date.",
+      note: "Group 2026-12-29 \u2192 2026-12-04 while its 7 rounds run 2026-12-29 to 2027-01-16; the tournament itself is dated 2026-12-29 \u2192 2026-12-29. Made getTournamentStatus report finished before the start.",
+      observed: "2026-12-13",
+      anomaly: true
     }
   ]
 };

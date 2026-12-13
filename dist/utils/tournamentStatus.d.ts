@@ -24,7 +24,9 @@ import type { TournamentDto, TournamentStatus, TournamentStatusSource } from '..
  * Derivation is date-first: a past end date means `finished` regardless of
  * `state`; a non-empty `roundResults` array proves the event has started;
  * `state` is consulted only as a weak in-window hint or when no dates exist.
- * Group dates take precedence over tournament dates.
+ * Group dates take precedence over tournament dates. A group end date earlier
+ * than its start is treated as a typo and replaced by the group's latest round
+ * date (else the tournament's end, if usable).
  *
  * @param source - A `TournamentDto` or a {@link TournamentStatusSource} bag.
  * @param now - Reference "now" (injectable for tests/SSR). Defaults to `new Date()`.
