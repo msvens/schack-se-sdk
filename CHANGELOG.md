@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **`getTournamentStatus` no longer reports `finished` for a group whose end date is before its start** (an SSF typo, e.g. group 19828). Such an end is replaced by the group's latest round date, else the tournament's end if it isn't before the group's start, else ignored.
+
 ## 0.33.0
 
 ### Added
