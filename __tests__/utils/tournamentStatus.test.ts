@@ -90,6 +90,40 @@ describe('tournamentStatus', () => {
       expect(status).toBe('upcoming');
     });
 
+    describe('group end before start (SSF typo, e.g. group 19828)', () => {
+      // Modelled on 7552/19828: group 06-20 → 06-04, rounds to 07-10.
+      const rounds = ['2026-06-20', '2026-06-30', '2026-07-10'].map(roundDate => ({ roundDate }));
+      const typo = (over: Partial<TournamentClassGroupDto> = {}) =>
+        g({ start: '2026-06-20', end: '2026-06-04', tournamentRounds: rounds, ...over } as Partial<TournamentClassGroupDto>);
+      const tour = t({ start: '2026-06-20', end: '2026-06-20' });
+
+      it('before start → upcoming, not finished', () => {
+        expect(getTournamentStatus({ tournament: tour, group: typo() }, NOW)).toBe('upcoming');
+      });
+
+      it('falls back to the latest round date', () => {
+        expect(getTournamentStatus({ group: typo() }, new Date(2026, 6, 1))).toBe('ongoing');
+        expect(getTournamentStatus({ group: typo() }, new Date(2026, 6, 10))).toBe('ongoing');
+        expect(getTournamentStatus({ group: typo() }, new Date(2026, 6, 11))).toBe('finished');
+      });
+
+      it('without rounds, falls back to the tournament end', () => {
+        const group = typo({ tournamentRounds: [] });
+        const status = getTournamentStatus(
+          { tournament: t({ start: '2026-06-01', end: '2026-06-30' }), group },
+          new Date(2026, 5, 25)
+        );
+        expect(status).toBe('ongoing');
+      });
+
+      it('without rounds and with a tournament end before the group start → no end', () => {
+        const group = typo({ tournamentRounds: [] });
+        const tournament = t({ start: '2026-06-01', end: '2026-06-10' });
+        expect(getTournamentStatus({ tournament, group }, NOW)).toBe('upcoming');
+        expect(getTournamentStatus({ tournament, group }, new Date(2026, 11, 1))).toBe('ongoing');
+      });
+    });
+
     it('empty roundResults array is treated as "no results"', () => {
       // With non-empty results this would be ongoing; empty → falls through to the REGISTRATION hint.
       const status = getTournamentStatus(

@@ -11,6 +11,7 @@
 
 import { TournamentState } from '../types/tournament';
 import type {
+  TournamentClassGroupDto,
   TournamentDto,
   TournamentStatus,
   TournamentStatusSource,
@@ -62,11 +63,34 @@ function deriveStatus(input: NormalizedStatusInput, now: Date): TournamentStatus
   return 'unknown';
 }
 
+const day = (d: string | null | undefined) => d?.slice(0, 10);
+
+/**
+ * The group's end date, or a replacement when SSF's is earlier than its start
+ * (a data-entry typo; group 19828 ends 2026-12-04 but plays 2026-12-29 to
+ * 2027-01-16): the group's latest round date, else the tournament's end if
+ * that isn't before the group's start, else none, so status follows the start.
+ */
+function groupEnd(group: TournamentClassGroupDto, tournament?: TournamentDto): string | null | undefined {
+  const start = day(group.start);
+  const end = day(group.end);
+  if (!start || !end || end >= start) return group.end ?? tournament?.end;
+  const lastRound = (group.tournamentRounds ?? [])
+    .map(r => day(r.roundDate))
+    .filter((d): d is string => !!d)
+    .sort()
+    .pop();
+  if (lastRound) return lastRound;
+  const tournamentEnd = day(tournament?.end);
+  return tournamentEnd && tournamentEnd >= start ? tournamentEnd : null;
+}
+
 /**
  * Normalize the public input (a bare `TournamentDto`, or a
  * {@link TournamentStatusSource} bag) into the private primitive shape.
  *
- * Group dates take precedence over tournament dates; `state` comes from the
+ * Group dates take precedence over tournament dates (see {@link groupEnd} for
+ * a group end before its start); `state` comes from the
  * tournament when present (a group DTO has none, and live tournament payloads
  * no longer carry one either); "has results" is derived from a non-empty
  * `roundResults` array.
@@ -82,7 +106,7 @@ function normalize(source: TournamentDto | TournamentStatusSource): NormalizedSt
   const { tournament, group, roundResults } = bag;
   return {
     start: group?.start ?? tournament?.start,
-    end: group?.end ?? tournament?.end,
+    end: group ? groupEnd(group, tournament) : tournament?.end,
     state: tournament?.state,
     hasRoundResults: (roundResults?.length ?? 0) > 0,
   };
@@ -103,7 +127,9 @@ function normalize(source: TournamentDto | TournamentStatusSource): NormalizedSt
  * Derivation is date-first: a past end date means `finished` regardless of
  * `state`; a non-empty `roundResults` array proves the event has started;
  * `state` is consulted only as a weak in-window hint or when no dates exist.
- * Group dates take precedence over tournament dates.
+ * Group dates take precedence over tournament dates. A group end date earlier
+ * than its start is treated as a typo and replaced by the group's latest round
+ * date (else the tournament's end, if usable).
  *
  * @param source - A `TournamentDto` or a {@link TournamentStatusSource} bag.
  * @param now - Reference "now" (injectable for tests/SSR). Defaults to `new Date()`.
